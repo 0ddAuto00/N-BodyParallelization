@@ -28,7 +28,7 @@ tiled_speedup = [base / t for t in tiled]
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.5))
 
 # Runtime
-ax1.plot(threads, seq, "k--", label="Sequential")
+ax1.plot(threads, seq, "k-", label="Sequential", color = "black")
 ax1.plot(threads, row, "o-", label="Rowwise")
 ax1.plot(threads, tiled, "s-", label="Tiled")
 ax1.set_xlabel("Threads")

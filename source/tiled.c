@@ -812,35 +812,39 @@ void implement_tiled(Config cfg)
 {
     for (size_t thread_t = 1; thread_t <= (size_t)cfg.threads; thread_t++)
     {
+        double elapsed = 0.0;
         // Set thread count for omp parallelization
         omp_set_num_threads((int)thread_t);
+        for(int run_number = 0; run_number <cfg.avg_over; run_number++)
+        {
+            // Initialize body locations and their forces (also sets up the workspace, untimed)
+            srand(cfg.seed);
+            init_bodies(bodies, n);
+            compute_accelerations_tiled(bodies, n, &cfg);
+            double e0 = total_energy_tiled(bodies, n, &cfg);
+            printf("\nN=%zu steps=%zu dt=%g softening=%g G=%g seed=%u  E0=%.9e  Threads=%zu  [%s %s, p=%zu]",
+                n, cfg.num_steps, cfg.dt, cfg.softening, cfg.g, cfg.seed, e0, thread_t,
+                ws.k.name, REAL_NAME, ws.p);
 
-        // Initialize body locations and their forces (also sets up the workspace, untimed)
-        srand(cfg.seed);
-        init_bodies(bodies, n);
-        compute_accelerations_tiled(bodies, n, &cfg);
-        double e0 = total_energy_tiled(bodies, n, &cfg);
-        printf("\nN=%zu steps=%zu dt=%g softening=%g G=%g seed=%u  E0=%.9e  Threads=%zu  [%s %s, p=%zu]",
-            n, cfg.num_steps, cfg.dt, cfg.softening, cfg.g, cfg.seed, e0, thread_t,
-            ws.k.name, REAL_NAME, ws.p);
+            
+            // Calculate new energies based on steps
+            for (size_t s = 1; s <= cfg.num_steps; s++) {
+                double t0 = omp_get_wtime();
+                step_leapfrog_tiled(bodies, n, &cfg);
+                elapsed += omp_get_wtime() - t0;
 
-        double elapsed = 0.0;
-        // Calculate new energies based on steps
-        for (size_t s = 1; s <= cfg.num_steps; s++) {
-            double t0 = omp_get_wtime();
-            step_leapfrog_tiled(bodies, n, &cfg);
-            elapsed += omp_get_wtime() - t0;
-
-            // Optional output to check if results are correct. Compare with other implementations
-            /*
-            if (s % cfg.report_every == 0 || s == cfg.num_steps) {
-                double e = total_energy_tiled(bodies, n, &cfg);
-                printf("step %6zu  E=%.9e  dE/E0=%.3e\n", s, e, (e - e0) / fabs(e0));
+                // Optional output to check if results are correct. Compare with other implementations
+                /*
+                if (s % cfg.report_every == 0 || s == cfg.num_steps) {
+                    double e = total_energy_tiled(bodies, n, &cfg);
+                    printf("step %6zu  E=%.9e  dE/E0=%.3e\n", s, e, (e - e0) / fabs(e0));
+                }
+                */
             }
-            */
+            printf("\n\tTiled Run number %d: Total time elapsed: %f\n", run_number, elapsed);
         }
 
-        tiledTimes[thread_t - 1] = elapsed;
+        tiledTimes[thread_t - 1] = elapsed/(double)cfg.avg_over;
     }
 
     ws_release();
