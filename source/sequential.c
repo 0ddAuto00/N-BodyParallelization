@@ -10,8 +10,10 @@
 
 void implement_sequential(Config cfg)
 {
-    for (size_t thread_t = 1; thread_t <= (size_t)cfg.threads; thread_t++)
+    double elapsed = 0.0;
+    for(int run_number = 0; run_number < cfg.avg_over; run_number++)
     {
+
         // Initialize body locations and their forces
         srand(cfg.seed);
         init_bodies(bodies, n);
@@ -21,7 +23,6 @@ void implement_sequential(Config cfg)
             n, cfg.num_steps, cfg.dt, cfg.softening, cfg.g, cfg.seed, e0);
 
 
-        double elapsed = 0.0;
         // Calculate new energies based on steps
         for (size_t s = 1; s <= cfg.num_steps; s++) {
             double t0 = omp_get_wtime();
@@ -36,10 +37,13 @@ void implement_sequential(Config cfg)
             }
             */
         }
-
-        seqTimes[thread_t - 1] = elapsed;
+        printf("\n\tSequential Run number %d: Total time elapsed: %f\n", run_number, elapsed);
     }
 
+    for(int i = 0; i <= (int)cfg.threads; i++)
+    {
+        seqTimes[i] = elapsed/(double)cfg.avg_over;
+    }
 }
 
 

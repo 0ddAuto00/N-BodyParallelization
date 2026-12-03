@@ -32,14 +32,14 @@ int main(int argc, char** argv)
 
 
     implement_sequential(cfg);
-    time_elapsed(SEQ);
+    time_elapsed(SEQ, cfg);
     
     implement_rowwise(cfg);
-    time_elapsed(ROW);        
+    time_elapsed(ROW, cfg);        
 
     
     implement_tiled(cfg);
-    time_elapsed(TILED);
+    time_elapsed(TILED, cfg);
 
 
     write_to_csv(cfg);
@@ -110,6 +110,7 @@ int load_config(const char *path, Config *cfg)
         else if (strcmp(key, "g")            == 0) cfg->g            = strtod(val, NULL);
         else if (strcmp(key, "seed")         == 0) cfg->seed         = (unsigned)strtoul(val, NULL, 10);
         else if (strcmp(key, "threads")      == 0) cfg->threads      = strtod(val, NULL);
+        else if (strcmp(key, "avg_over")     == 0) cfg->avg_over     = strtod(val, NULL);
         else fprintf(stderr, "%s:%d: unknown key '%s' (ignored)\n", path, lineno, key);
     }
 
@@ -125,6 +126,7 @@ int validate_config(const Config *cfg)
     if (cfg->dt <= 0.0)        { fprintf(stderr, "config: dt must be > 0\n");            return -1; }
     if (cfg->softening < 0.0)  { fprintf(stderr, "config: softening must be >= 0\n");    return -1; }
     if (cfg->threads <= 0)     { fprintf(stderr, "config: threads must be > 0\n");       return -1; }
+    if (cfg->avg_over <= 0)    { fprintf(stderr, "config: avg_over must be > 0\n");      return -1; }
     return 0;
 }
 
@@ -189,14 +191,14 @@ bool init_times_arr_sizes(Config cfg)
     if (cfg.threads <= 0) return false;
     
     seqTimes   = malloc(cfg.threads * sizeof(double));
-    rowTimes   = malloc(cfg.avg_over * sizeof(double));
+    rowTimes   = malloc(cfg.threads * sizeof(double));
     tiledTimes = malloc(cfg.threads * sizeof(double));
 
 
     return true;
 }
 
-void time_elapsed(Implementation currentImp)
+void time_elapsed(Implementation currentImp, Config cfg)
 {
     const char* impStr;
     switch (currentImp)
@@ -215,18 +217,19 @@ void time_elapsed(Implementation currentImp)
     }
 
     printf("\n");
-    for (size_t i = 0; i < sizeof(seqTimes); i++)
+    if(currentImp == SEQ)
+    {
+        printf("\nAverage CPU time used for %s: %f seconds", impStr, seqTimes[0]);
+    }
+    for (size_t i = 0; i < (size_t)cfg.threads; i++)
     {
         switch (currentImp)
         {
-        case SEQ:
-            printf("\nCPU time used for %s with %lld threads: %f seconds", impStr, i + 1, seqTimes[i]);
-            break;
         case ROW:
-            printf("\nCPU time used for %s with %lld threads: %f seconds", impStr, i + 1, rowTimes[i]);
+            printf("\nAverage CPU time used for %s with %zu threads: %f seconds", impStr, i + 1, rowTimes[i]);
             break;
         case TILED:
-            printf("\nCPU time used for %s with %lld threads: %f seconds", impStr, i + 1, tiledTimes[i]);
+            printf("\nAverage CPU time used for %s with %zu threads: %f seconds", impStr, i + 1, tiledTimes[i]);
             break;
         default:
             impStr = "Unknown";
@@ -263,7 +266,7 @@ void write_to_csv(Config cfg)
 void plot_csv()
 {
     char cmd[512];
-    snprintf(cmd, sizeof cmd, "py \"%s\" \"%s\"", PLOT_SCRIPT, CSV_PATH);
+    snprintf(cmd, sizeof cmd, "python3 \"%s\" \"%s\"", PLOT_SCRIPT, CSV_PATH);
 
     int rc = system(cmd);
     if (rc != 0) {
