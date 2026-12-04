@@ -13,7 +13,7 @@
 #include "headers/tiled.h"
 
 #define PLOT_SCRIPT "source/plot_results.py"
-#define CSV_PATH    "docs/prelim_report/results.csv"
+#define CSV_PATH    "docs/final_report/results.csv"
 
 Body* bodies;
 size_t n;
@@ -30,19 +30,18 @@ int main(int argc, char** argv)
     if (!create_bodies_arr(&cfg))        { return EXIT_FAILURE; }
     if (!init_times_arr_sizes(cfg))      { return EXIT_FAILURE; }
 
-
+   
     implement_sequential(cfg);
     time_elapsed(SEQ, cfg);
     
     implement_rowwise(cfg);
     time_elapsed(ROW, cfg);        
-
     
     implement_tiled(cfg);
     time_elapsed(TILED, cfg);
 
 
-    write_to_csv(cfg);
+    write_results_to_csv(cfg);
     plot_csv();
 
     free(bodies);
@@ -239,11 +238,11 @@ void time_elapsed(Implementation currentImp, Config cfg)
     
 }
 
-void write_to_csv(Config cfg)
+void write_results_to_csv(Config cfg)
 {
-    const char* path = "docs/prelim_report/results.csv";
+    const char* resultspath = "docs/final_report/results.csv";
 
-    FILE* fp = fopen(path, "w");
+    FILE* fp = fopen(resultspath, "w");
     if (!fp) {
         perror("write_to_csv: could not open results.csv");
         return;
@@ -260,16 +259,76 @@ void write_to_csv(Config cfg)
     }
 
     fclose(fp);
-    printf("Results written to %s\n", path);
+    printf("Results written to %s\n", resultspath);
+}
+
+void write_bodypos_to_csv(Config cfg, Implementation currentImp, int count)
+{
+    char bodypospath[256];
+    switch (currentImp)
+    {
+    case SEQ:
+        snprintf(bodypospath, sizeof bodypospath,
+            "docs/final_report/SeqPositions/bodypos%d.csv", count);
+        break;
+    case ROW:
+        snprintf(bodypospath, sizeof bodypospath,
+            "docs/final_report/RowPositions/bodypos%d.csv", count);
+        break;
+    case TILED:
+        snprintf(bodypospath, sizeof bodypospath,
+            "docs/final_report/TiledPositions/bodypos%d.csv", count);
+        break;
+    }
+
+    FILE* fp = fopen(bodypospath, "w");
+    if (!fp) {
+        perror("write_to_csv: could not open bodypos.csv");
+        return;
+    }
+
+    fprintf(fp, "x,y,z\n");
+
+    for (int i = 0; i < (int)cfg.num_bodies; i++) {
+        Vec3 p = bodies[i].pos;
+        fprintf(fp, "%.9f,%.9f,%.9f\n",
+            p.x,
+            p.y,
+            p.z);
+    }
+
+    fclose(fp);
+    printf("Results written to %s\n", bodypospath);
+}
+
+static const char* find_python(void)
+{
+    const char* candidates[] = { "python3", "python", "py" };
+    size_t n = sizeof candidates / sizeof candidates[0];
+
+    for (size_t i = 0; i < n; i++) {
+        char test[128];
+        snprintf(test, sizeof test,
+            "%s -c \"import sys; sys.exit(sys.version_info[0] != 3)\" > %s 2>&1",
+            candidates[i], DEVNULL);
+        if (system(test) == 0)
+            return candidates[i];
+    }
+    return NULL;
 }
 
 void plot_csv()
 {
+    const char* python = find_python();
+    if (!python) {
+        fprintf(stderr, "No Python 3 interpreter found\n");
+        return;   // use e.g. `return -1;` if plot_csv returns int
+    }
+
     char cmd[512];
-    snprintf(cmd, sizeof cmd, "python3 \"%s\" \"%s\"", PLOT_SCRIPT, CSV_PATH);
+    snprintf(cmd, sizeof cmd, "%s \"%s\" \"%s\"", python, PLOT_SCRIPT, CSV_PATH);
 
     int rc = system(cmd);
-    if (rc != 0) {
-        fprintf(stderr, "plot_csv: command failed (exit status %d): %s\n", rc, cmd);
-    }
+    if (rc != 0)
+        fprintf(stderr, "Plot script failed (code %d): %s\n", rc, cmd);
 }

@@ -820,6 +820,9 @@ void implement_tiled(Config cfg)
             // Initialize body locations and their forces (also sets up the workspace, untimed)
             srand(cfg.seed);
             init_bodies(bodies, n);
+
+            write_bodypos_to_csv(cfg, TILED, 0);
+
             compute_accelerations_tiled(bodies, n, &cfg);
             double e0 = total_energy_tiled(bodies, n, &cfg);
             printf("\nN=%zu steps=%zu dt=%g softening=%g G=%g seed=%u  E0=%.9e  Threads=%zu  [%s %s, p=%zu]",
@@ -834,12 +837,14 @@ void implement_tiled(Config cfg)
                 elapsed += omp_get_wtime() - t0;
 
                 // Optional output to check if results are correct. Compare with other implementations
-                /*
+                
                 if (s % cfg.report_every == 0 || s == cfg.num_steps) {
                     double e = total_energy_tiled(bodies, n, &cfg);
                     printf("step %6zu  E=%.9e  dE/E0=%.3e\n", s, e, (e - e0) / fabs(e0));
+
+                    write_bodypos_to_csv(cfg, TILED, (int)(s / cfg.report_every));
                 }
-                */
+                
             }
             printf("\n\tTiled Run number %d: Total time elapsed: %f\n", run_number, elapsed);
         }

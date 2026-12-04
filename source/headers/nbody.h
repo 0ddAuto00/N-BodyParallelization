@@ -13,6 +13,12 @@
 
 #define DEFAULT_CONFIG_PATH "nbody.cfg"
 
+#ifdef _WIN32
+#define DEVNULL "NUL"
+#else
+#define DEVNULL "/dev/null"
+#endif
+
 typedef struct {
     double x, y, z;
 } Vec3;
@@ -74,7 +80,10 @@ bool init_times_arr_sizes(Config cfg);
 void time_elapsed(Implementation currentImp, Config Cfg);
 
 // Function to output time array results to csv
-void write_to_csv(Config cfg);
+void write_results_to_csv(Config cfg);
+
+// Function to output body positions
+void write_bodypos_to_csv(Config cfg, Implementation currentImp, int count);
 
 // Function to run a python script that plots csv file results
 void plot_csv();
