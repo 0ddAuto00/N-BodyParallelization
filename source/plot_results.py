@@ -7,11 +7,14 @@ Usage:
 """
 import csv
 import sys
+import numpy as np
+import pandas as pd
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 
-csv_path = Path(sys.argv[1] if len(sys.argv) > 1 else "../docs/prelim_report/results.csv")
+# Open results.csv
+csv_path = Path(sys.argv[1] if len(sys.argv) > 1 else "../docs/final_report/results.csv")
 
 threads, seq, row, tiled = [], [], [], []
 with open(csv_path, newline="") as f:
@@ -22,8 +25,9 @@ with open(csv_path, newline="") as f:
         tiled.append(float(r["tiled"]))
 
 # Speedup relative to each implementation's sequential baseline (1 thread)
-row_speedup = [row[0] / t for t in row]
-tiled_speedup = [tiled[0] / t for t in tiled]
+base = seq[0]
+row_speedup = [base / t for t in row]
+tiled_speedup = [base / t for t in tiled]
 
 fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(12, 4.5))
 
@@ -57,7 +61,40 @@ ax3.set_xticks(threads)
 ax3.grid(True, alpha=0.3)
 ax3.legend()
 
+# Loop through folders and plot bodypos csv files
+folders = ["SeqPositions", "RowPositions", "TiledPositions"]
+for folder in folders:
+    folder_path = csv_path.parent / folder
+    bodypos = [pd.read_csv(folder_path / f"bodypos{i}.csv") for i in range(9)]
 
+    # Figure 1: x vs y
+    fig_xy, axes_xy = plt.subplots(3, 3, figsize=(12, 12), sharex=True, sharey=True)
+
+    for i, (ax, df) in enumerate(zip(axes_xy.flat, bodypos)):
+        ax.scatter(df["x"], df["y"], s=2)
+        ax.set_title(f"bodypos{i}")
+        ax.set_xlabel("x")
+        ax.set_ylabel("y")
+        ax.set_aspect("equal", adjustable="box")
+
+    fig_xy.suptitle(f"{folder}: x vs y")
+    fig_xy.tight_layout()
+    fig_xy.savefig(folder_path / "bodypos_xy.png", dpi=150)
+
+    # Figure 2: z
+    fig_z, axes_z = plt.subplots(3, 3, figsize=(12, 10), sharex=True, sharey=True)
+
+    for i, (ax, df) in enumerate(zip(axes_z.flat, bodypos)):
+        ax.scatter(df.index, df["z"], s=2)
+        ax.set_title(f"bodypos{i}")
+        ax.set_xlabel("body index")
+        ax.set_ylabel("z")
+
+    fig_z.suptitle(f"{folder}: z")
+    fig_z.tight_layout()
+    fig_z.savefig(folder_path / "bodypos_z.png", dpi=150)
+
+plt.show()
 
 fig.tight_layout()
 out = csv_path.with_name("results.png")

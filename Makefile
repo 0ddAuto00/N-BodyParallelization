@@ -33,5 +33,12 @@ debug: clean $(TARGET)
 run: $(TARGET)
 	./$(TARGET) nbody.cfg
 
+ifeq ($(OS),Windows_NT)
 clean:
-	rm -rf $(OBJDIR) $(TARGET)
+	if exist object rmdir /s /q object
+	if exist nbody.exe del /q nbody.exe
+	if exist nbody del /q nbody
+else
+clean:
+	rm -rf object nbody
+endif
