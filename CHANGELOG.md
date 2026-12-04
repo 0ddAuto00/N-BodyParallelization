@@ -11,6 +11,15 @@ so each version stays unique.
 If no PR is attatched, remove the `PR#NN` notation. Major changes should get at
 least one other set of eyes before the PR lands.
 
+## 2026.12.04
+
+- Add `docs/final_report` folder containing new body position csv files and plots under the folders:
+  - `SeqPositions/`
+  - `RowPositions/`
+  - `TiledPositions/`
+- Modify `.c` files to create csv files of body positions per reported steps
+- Modify `plot_results.py` to plot body positions xy and z values per implementation
+
 ## 2026.11.24
 
 - Replace the draft all-tiled pairs implementation in `tiled.c` with an optimized version
