@@ -33,7 +33,7 @@ void implement_rowwise(Config cfg)
 
             compute_accelerations_rowwise(bodies, n, &cfg);
             double e0 = total_energy_rowwise(bodies, n, &cfg);
-            printf("\nN=%zu steps=%zu dt=%g softening=%g G=%g seed=%u  E0=%.9e  Threads=%lld",
+            printf("\nN=%zu steps=%zu dt=%g softening=%g G=%g seed=%u  E0=%.9e  Threads=%zu",
                 n, cfg.num_steps, cfg.dt, cfg.softening, cfg.g, cfg.seed, e0, thread_t);
 
 
