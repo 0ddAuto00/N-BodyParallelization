@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
 """Plot runtime and speedup from results.csv (threads, sequential, rowwise, tiled).
-TODO: Split to 2 plots, check speedup eq
 
 Usage:
     python plot_results.py [path/to/results.csv]
 """
 import csv
 import sys
-import numpy as np
-import pandas as pd
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import pandas as pd
 
 # Open results.csv
 csv_path = Path(sys.argv[1] if len(sys.argv) > 1 else "../docs/final_report/results.csv")
@@ -72,6 +70,10 @@ for folder in folders:
 
     for i, (ax, df) in enumerate(zip(axes_xy.flat, bodypos)):
         ax.scatter(df["x"], df["y"], s=2)
+        # Highlight a particular point to track its movement
+        ax.scatter(df["x"][0], df["y"][0], s=8, color = "red")
+        ax.scatter(df["x"][1], df["y"][1], s=8, color = "orange")
+        ax.scatter(df["x"][2], df["y"][2], s=8, color = "green")
         ax.set_title(f"bodypos{i}")
         ax.set_xlabel("x")
         ax.set_ylabel("y")
@@ -86,6 +88,10 @@ for folder in folders:
 
     for i, (ax, df) in enumerate(zip(axes_z.flat, bodypos)):
         ax.scatter(df.index, df["z"], s=2)
+        # Highlight a particular point to track its movement
+        ax.scatter(df.index[0], df["z"][0], s=8, color = "red")
+        ax.scatter(df.index[0], df["z"][1], s=8, color = "orange")
+        ax.scatter(df.index[0], df["z"][2], s=8, color = "green")
         ax.set_title(f"bodypos{i}")
         ax.set_xlabel("body index")
         ax.set_ylabel("z")
