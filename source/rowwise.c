@@ -98,6 +98,7 @@ void step_leapfrog_rowwise(Body *b, size_t n, const Config *cfg)
 {
     const double dt = cfg->dt;
 
+#pragma omp parallel for shared(b, n, dt) private(i) schedule(static)
     for (size_t i = 0; i < n; i++) {
         b[i].vel = vec3_add(b[i].vel, vec3_scale(b[i].acc, 0.5 * dt));
         b[i].pos = vec3_add(b[i].pos, vec3_scale(b[i].vel, dt));
@@ -105,6 +106,7 @@ void step_leapfrog_rowwise(Body *b, size_t n, const Config *cfg)
 
     compute_accelerations_rowwise(b, n, cfg);
 
+#pragma omp parallel for shared(b, n, dt) private(i) schedule(static)
     for (size_t i = 0; i < n; i++)
         b[i].vel = vec3_add(b[i].vel, vec3_scale(b[i].acc, 0.5 * dt));
 }
