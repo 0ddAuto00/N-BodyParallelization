@@ -76,7 +76,7 @@ void compute_accelerations_rowwise(Body *b, size_t n, const Config *cfg)
 //each thread gets a row, j is defined within the inner loop
 # pragma omp parallel for shared(b, n, cfg) private(i) schedule(guided)
     for (i = 0; i < n; i++) {
-        for (size_t j = 0; j < n; j++) { //No longer start at diagonal
+        for (size_t j = i + 1; j < n; j++) { //No longer start at diagonal
             if(j == i) continue;
             Vec3   d      = vec3_sub(b[j].pos, b[i].pos);
             double r2     = vec3_dot(d, d) + eps2;
@@ -86,7 +86,10 @@ void compute_accelerations_rowwise(Body *b, size_t n, const Config *cfg)
             // Compute all pairs individually, parallel implementation will
             // overlap in accessing the j index -> not thread safe
             b[i].acc = vec3_add(b[i].acc, vec3_scale(d,  cfg->g * b[j].mass * inv_r3));
-            //b[j].acc = vec3_add(b[j].acc, vec3_scale(d, -cfg->g * b[i].mass * inv_r3));
+            // #pragma omp critical
+            // {
+                // b[j].acc = vec3_add(b[j].acc, vec3_scale(d, -cfg->g * b[i].mass * inv_r3));
+            // }
         }
     }
 }
